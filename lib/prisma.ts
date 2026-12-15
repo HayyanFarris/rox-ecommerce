@@ -1,4 +1,4 @@
-// src/lib/prisma.ts
+// lib/prisma.ts (atau src/lib/prisma.ts)
 
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
@@ -20,8 +20,12 @@ function createDbAdapter() {
     password: decodeURIComponent(dbUrl.password),
     database: dbUrl.pathname.replace(/^\//, ""),
     connectionLimit: 5,
+    connectTimeout: 15000,
+    acquireTimeout: 20000,
     allowPublicKeyRetrieval: true,
-    ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } }),
+    ...(isLocal
+      ? {}
+      : { ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } }),
   });
 }
 
