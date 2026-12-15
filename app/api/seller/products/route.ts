@@ -9,42 +9,45 @@ import {
   getSellerProducts,
 } from "@/services/product.service";
 
-// Helper kecil dipakai berulang di semua route seller — cek sesi & role
-async function requireSeller() {
+async function requireApprovedSeller() {
   const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER") {
-    return null;
+  if (!session?.user?.id || session.user.role !== "SELLER") {
+    return {
+      error: NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 }),
+    };
   }
-  return session.user;
+
+  const seller = await prisma.seller.findUnique({
+    where: { userId: session.user.id },
+    select: { id: true, isApproved: true },
+  });
+
+  if (!seller || !seller.isApproved) {
+    return {
+      error: NextResponse.json(
+        {
+          error:
+            "Toko kamu masih menunggu persetujuan admin sebelum dapat mengakses fitur penjual.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { seller };
 }
 
 export async function GET() {
-  const user = await requireSeller();
-  if (!user || !user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const { seller, error } = await requireApprovedSeller();
+  if (error || !seller) return error;
 
-  const products = await getSellerProducts(user.sellerId);
+  const products = await getSellerProducts(seller.id);
   return NextResponse.json(products);
 }
 
 export async function POST(request: Request) {
-  const user = await requireSeller();
-  if (!user || !user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
-
-  const seller = await prisma.seller.findUnique({
-    where: { id: user.sellerId },
-    select: { isApproved: true },
-  });
-
-  if (!seller || !seller.isApproved) {
-    return NextResponse.json(
-      { error: "Toko kamu masih menunggu persetujuan admin sebelum dapat menambahkan produk." },
-      { status: 403 }
-    );
-  }
+  const { seller, error } = await requireApprovedSeller();
+  if (error || !seller) return error;
 
   const body = await request.json();
   const parsed = productSchema.safeParse(body);
@@ -56,6 +59,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const product = await createProduct(user.sellerId, parsed.data);
+  const product = await createProduct(seller.id, parsed.data);
   return NextResponse.json(product, { status: 201 });
 }
