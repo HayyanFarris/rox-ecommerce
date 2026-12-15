@@ -176,6 +176,7 @@ export type WishlistOrderByWithRelationInput = {
   productId?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
+  _relevance?: Prisma.WishlistOrderByRelevanceInput
 }
 
 export type WishlistWhereUniqueInput = Prisma.AtLeast<{
@@ -256,6 +257,12 @@ export type WishlistListRelationFilter = {
 
 export type WishlistOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type WishlistOrderByRelevanceInput = {
+  fields: Prisma.WishlistOrderByRelevanceFieldEnum | Prisma.WishlistOrderByRelevanceFieldEnum[]
+  sort: Prisma.SortOrder
+  search: string
 }
 
 export type WishlistUserIdProductIdCompoundUniqueInput = {
@@ -496,21 +503,7 @@ export type WishlistSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["wishlist"]>
 
-export type WishlistSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  id?: boolean
-  userId?: boolean
-  productId?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}, ExtArgs["result"]["wishlist"]>
 
-export type WishlistSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  id?: boolean
-  userId?: boolean
-  productId?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}, ExtArgs["result"]["wishlist"]>
 
 export type WishlistSelectScalar = {
   id?: boolean
@@ -520,14 +513,6 @@ export type WishlistSelectScalar = {
 
 export type WishlistOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "productId", ExtArgs["result"]["wishlist"]>
 export type WishlistInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}
-export type WishlistIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}
-export type WishlistIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }
@@ -660,30 +645,6 @@ export interface WishlistDelegate<ExtArgs extends runtime.Types.Extensions.Inter
   createMany<T extends WishlistCreateManyArgs>(args?: Prisma.SelectSubset<T, WishlistCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
-   * Create many Wishlists and returns the data saved in the database.
-   * @param {WishlistCreateManyAndReturnArgs} args - Arguments to create many Wishlists.
-   * @example
-   * // Create many Wishlists
-   * const wishlist = await prisma.wishlist.createManyAndReturn({
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * 
-   * // Create many Wishlists and only return the `id`
-   * const wishlistWithIdOnly = await prisma.wishlist.createManyAndReturn({
-   *   select: { id: true },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * Note, that providing `undefined` is treated as the value not being there.
-   * Read more here: https://pris.ly/d/null-undefined
-   * 
-   */
-  createManyAndReturn<T extends WishlistCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, WishlistCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WishlistPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-  /**
    * Delete a Wishlist.
    * @param {WishlistDeleteArgs} args - Arguments to delete one Wishlist.
    * @example
@@ -746,36 +707,6 @@ export interface WishlistDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    * 
    */
   updateMany<T extends WishlistUpdateManyArgs>(args: Prisma.SelectSubset<T, WishlistUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
-
-  /**
-   * Update zero or more Wishlists and returns the data updated in the database.
-   * @param {WishlistUpdateManyAndReturnArgs} args - Arguments to update many Wishlists.
-   * @example
-   * // Update many Wishlists
-   * const wishlist = await prisma.wishlist.updateManyAndReturn({
-   *   where: {
-   *     // ... provide filter here
-   *   },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * 
-   * // Update zero or more Wishlists and only return the `id`
-   * const wishlistWithIdOnly = await prisma.wishlist.updateManyAndReturn({
-   *   select: { id: true },
-   *   where: {
-   *     // ... provide filter here
-   *   },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * Note, that providing `undefined` is treated as the value not being there.
-   * Read more here: https://pris.ly/d/null-undefined
-   * 
-   */
-  updateManyAndReturn<T extends WishlistUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, WishlistUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WishlistPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one Wishlist.
@@ -1208,29 +1139,6 @@ export type WishlistCreateManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
- * Wishlist createManyAndReturn
- */
-export type WishlistCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Wishlist
-   */
-  select?: Prisma.WishlistSelectCreateManyAndReturn<ExtArgs> | null
-  /**
-   * Omit specific fields from the Wishlist
-   */
-  omit?: Prisma.WishlistOmit<ExtArgs> | null
-  /**
-   * The data used to create many Wishlists.
-   */
-  data: Prisma.WishlistCreateManyInput | Prisma.WishlistCreateManyInput[]
-  skipDuplicates?: boolean
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.WishlistIncludeCreateManyAndReturn<ExtArgs> | null
-}
-
-/**
  * Wishlist update
  */
 export type WishlistUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1272,36 +1180,6 @@ export type WishlistUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Limit how many Wishlists to update.
    */
   limit?: number
-}
-
-/**
- * Wishlist updateManyAndReturn
- */
-export type WishlistUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Wishlist
-   */
-  select?: Prisma.WishlistSelectUpdateManyAndReturn<ExtArgs> | null
-  /**
-   * Omit specific fields from the Wishlist
-   */
-  omit?: Prisma.WishlistOmit<ExtArgs> | null
-  /**
-   * The data used to update Wishlists.
-   */
-  data: Prisma.XOR<Prisma.WishlistUpdateManyMutationInput, Prisma.WishlistUncheckedUpdateManyInput>
-  /**
-   * Filter which Wishlists to update
-   */
-  where?: Prisma.WishlistWhereInput
-  /**
-   * Limit how many Wishlists to update.
-   */
-  limit?: number
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.WishlistIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

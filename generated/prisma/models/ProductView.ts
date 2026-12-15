@@ -185,6 +185,7 @@ export type ProductViewOrderByWithRelationInput = {
   viewedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
+  _relevance?: Prisma.ProductViewOrderByRelevanceInput
 }
 
 export type ProductViewWhereUniqueInput = Prisma.AtLeast<{
@@ -275,6 +276,12 @@ export type ProductViewListRelationFilter = {
 
 export type ProductViewOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type ProductViewOrderByRelevanceInput = {
+  fields: Prisma.ProductViewOrderByRelevanceFieldEnum | Prisma.ProductViewOrderByRelevanceFieldEnum[]
+  sort: Prisma.SortOrder
+  search: string
 }
 
 export type ProductViewUserIdProductIdCompoundUniqueInput = {
@@ -532,23 +539,7 @@ export type ProductViewSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["productView"]>
 
-export type ProductViewSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  id?: boolean
-  userId?: boolean
-  productId?: boolean
-  viewedAt?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}, ExtArgs["result"]["productView"]>
 
-export type ProductViewSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  id?: boolean
-  userId?: boolean
-  productId?: boolean
-  viewedAt?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}, ExtArgs["result"]["productView"]>
 
 export type ProductViewSelectScalar = {
   id?: boolean
@@ -559,14 +550,6 @@ export type ProductViewSelectScalar = {
 
 export type ProductViewOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "productId" | "viewedAt", ExtArgs["result"]["productView"]>
 export type ProductViewInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}
-export type ProductViewIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
-}
-export type ProductViewIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }
@@ -700,30 +683,6 @@ export interface ProductViewDelegate<ExtArgs extends runtime.Types.Extensions.In
   createMany<T extends ProductViewCreateManyArgs>(args?: Prisma.SelectSubset<T, ProductViewCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
-   * Create many ProductViews and returns the data saved in the database.
-   * @param {ProductViewCreateManyAndReturnArgs} args - Arguments to create many ProductViews.
-   * @example
-   * // Create many ProductViews
-   * const productView = await prisma.productView.createManyAndReturn({
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * 
-   * // Create many ProductViews and only return the `id`
-   * const productViewWithIdOnly = await prisma.productView.createManyAndReturn({
-   *   select: { id: true },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * Note, that providing `undefined` is treated as the value not being there.
-   * Read more here: https://pris.ly/d/null-undefined
-   * 
-   */
-  createManyAndReturn<T extends ProductViewCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, ProductViewCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductViewPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-  /**
    * Delete a ProductView.
    * @param {ProductViewDeleteArgs} args - Arguments to delete one ProductView.
    * @example
@@ -786,36 +745,6 @@ export interface ProductViewDelegate<ExtArgs extends runtime.Types.Extensions.In
    * 
    */
   updateMany<T extends ProductViewUpdateManyArgs>(args: Prisma.SelectSubset<T, ProductViewUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
-
-  /**
-   * Update zero or more ProductViews and returns the data updated in the database.
-   * @param {ProductViewUpdateManyAndReturnArgs} args - Arguments to update many ProductViews.
-   * @example
-   * // Update many ProductViews
-   * const productView = await prisma.productView.updateManyAndReturn({
-   *   where: {
-   *     // ... provide filter here
-   *   },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * 
-   * // Update zero or more ProductViews and only return the `id`
-   * const productViewWithIdOnly = await prisma.productView.updateManyAndReturn({
-   *   select: { id: true },
-   *   where: {
-   *     // ... provide filter here
-   *   },
-   *   data: [
-   *     // ... provide data here
-   *   ]
-   * })
-   * Note, that providing `undefined` is treated as the value not being there.
-   * Read more here: https://pris.ly/d/null-undefined
-   * 
-   */
-  updateManyAndReturn<T extends ProductViewUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, ProductViewUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductViewPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one ProductView.
@@ -1249,29 +1178,6 @@ export type ProductViewCreateManyArgs<ExtArgs extends runtime.Types.Extensions.I
 }
 
 /**
- * ProductView createManyAndReturn
- */
-export type ProductViewCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the ProductView
-   */
-  select?: Prisma.ProductViewSelectCreateManyAndReturn<ExtArgs> | null
-  /**
-   * Omit specific fields from the ProductView
-   */
-  omit?: Prisma.ProductViewOmit<ExtArgs> | null
-  /**
-   * The data used to create many ProductViews.
-   */
-  data: Prisma.ProductViewCreateManyInput | Prisma.ProductViewCreateManyInput[]
-  skipDuplicates?: boolean
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ProductViewIncludeCreateManyAndReturn<ExtArgs> | null
-}
-
-/**
  * ProductView update
  */
 export type ProductViewUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1313,36 +1219,6 @@ export type ProductViewUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many ProductViews to update.
    */
   limit?: number
-}
-
-/**
- * ProductView updateManyAndReturn
- */
-export type ProductViewUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the ProductView
-   */
-  select?: Prisma.ProductViewSelectUpdateManyAndReturn<ExtArgs> | null
-  /**
-   * Omit specific fields from the ProductView
-   */
-  omit?: Prisma.ProductViewOmit<ExtArgs> | null
-  /**
-   * The data used to update ProductViews.
-   */
-  data: Prisma.XOR<Prisma.ProductViewUpdateManyMutationInput, Prisma.ProductViewUncheckedUpdateManyInput>
-  /**
-   * Filter which ProductViews to update
-   */
-  where?: Prisma.ProductViewWhereInput
-  /**
-   * Limit how many ProductViews to update.
-   */
-  limit?: number
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ProductViewIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

@@ -3,10 +3,15 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { syncOrderWithMidtrans } from "@/lib/payment-status";
 import { getUserOrders, getUserOrderCounts } from "@/services/order.service";
 import { AccountNav } from "@/components/account/AccountNav";
 import { PayOrderButton } from "@/components/order/PayOrderButton";
 import { CancelOrderButton } from "@/components/order/CancelOrderButton";
+import { PendingOrderAutoSync } from "@/components/order/PendingOrderAutoSync";
+
+export const dynamic = "force-dynamic";
 
 const TABS = [
   { key: "all", label: "Semua", statuses: null as string[] | null },
@@ -34,6 +39,18 @@ export default async function OrdersPage({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  // Sinkronkan otomatis semua pesanan PENDING terbaru dengan Midtrans sebelum render
+  const pendingOrders = await prisma.order.findMany({
+    where: { userId: session.user.id, status: "PENDING" },
+    select: { id: true },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
+
+  if (pendingOrders.length > 0) {
+    await Promise.all(pendingOrders.map((o) => syncOrderWithMidtrans(o.id)));
+  }
+
   const { tab } = await searchParams;
   const activeTab = TABS.find((t) => t.key === tab) ?? TABS[0];
 
@@ -42,6 +59,8 @@ export default async function OrdersPage({
     getUserOrderCounts(session.user.id),
   ]);
 
+  const hasPending = (counts.PENDING ?? 0) > 0;
+
   const countFor = (statuses: string[] | null) =>
     statuses
       ? statuses.reduce((sum, s) => sum + (counts[s] ?? 0), 0)
@@ -49,6 +68,7 @@ export default async function OrdersPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <PendingOrderAutoSync hasPending={hasPending} />
       <AccountNav />
 
       <div className="section-title mb-5">

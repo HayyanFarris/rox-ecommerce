@@ -19,6 +19,7 @@ export default {
       const isLoggedIn = !!auth?.user;
       const { pathname } = request.nextUrl;
 
+      const isAdminArea = pathname.startsWith("/admin");
       const isSellerArea = pathname.startsWith("/dashboard");
 
       // Semua halaman yang menyentuh transaksi/data pribadi wajib login.
@@ -32,6 +33,11 @@ export default {
         pathname.startsWith("/orders") ||
         pathname.startsWith("/notifications") ||
         pathname.startsWith("/wishlist");
+
+      if (isAdminArea) {
+        // Halaman admin panel: wajib login DAN role ADMIN
+        return isLoggedIn && auth?.user?.role === "ADMIN";
+      }
 
       if (isSellerArea) {
         // Halaman dashboard seller: wajib login DAN role SELLER

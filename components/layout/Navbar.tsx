@@ -20,6 +20,8 @@ import {
   MessageCircle,
   Package,
   Store,
+  ShieldCheck,
+  Tags,
 } from "lucide-react";
 
 export function Navbar() {
@@ -138,6 +140,23 @@ export function Navbar() {
                 >
                   Toko Saya
                   {pathname.startsWith("/dashboard") && (
+                    <span
+                      className="absolute inset-x-0 -bottom-0.5 h-[2px]"
+                      style={{ background: "var(--stamp-red)" }}
+                    />
+                  )}
+                </Link>
+              )}
+              {session?.user?.role === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  className="relative hidden py-1 text-[13px] font-medium transition-opacity hover:opacity-75 lg:inline-flex"
+                  style={{
+                    color: pathname.startsWith("/admin") ? "var(--ink)" : "var(--gray)",
+                  }}
+                >
+                  Admin Panel
+                  {pathname.startsWith("/admin") && (
                     <span
                       className="absolute inset-x-0 -bottom-0.5 h-[2px]"
                       style={{ background: "var(--stamp-red)" }}
@@ -276,8 +295,15 @@ export function Navbar() {
                     >
                       <div className="border-b px-4 py-2.5" style={{ borderColor: "var(--line)" }}>
                         <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
-                        <p className="font-mono mt-0.5 text-[10px] uppercase tracking-wider" style={{ color: "var(--stamp-blue)" }}>
-                          {session.user.role === "SELLER" ? "Pembeli · Penjual" : "Akun Pembeli"}
+                        <p
+                          className="font-mono mt-0.5 text-[10px] uppercase tracking-wider"
+                          style={{ color: "var(--stamp-blue)" }}
+                        >
+                          {session.user.role === "ADMIN"
+                            ? "Administrator"
+                            : session.user.role === "SELLER"
+                              ? "Pembeli · Penjual"
+                              : "Akun Pembeli"}
                         </p>
                       </div>
 
@@ -341,6 +367,44 @@ export function Navbar() {
                             >
                               <Store className="h-3.5 w-3.5" style={{ color: "var(--stamp-blue)" }} />
                               Profil Toko
+                            </Link>
+                          </div>
+                        </>
+                      )}
+
+                      {session.user.role === "ADMIN" && (
+                        <>
+                          <hr className="divider-dash" style={{ margin: "4px 0" }} />
+                          <div className="py-1">
+                            <p
+                              className="font-mono px-4 py-1 text-[9px] uppercase tracking-widest"
+                              style={{ color: "var(--gray)" }}
+                            >
+                              Workspace Admin
+                            </p>
+                            <Link
+                              href="/admin"
+                              className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
+                              onClick={() => setProfileOpen(false)}
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--stamp-red)" }} />
+                              Dashboard Admin
+                            </Link>
+                            <Link
+                              href="/admin/sellers"
+                              className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
+                              onClick={() => setProfileOpen(false)}
+                            >
+                              <Store className="h-3.5 w-3.5" style={{ color: "var(--stamp-blue)" }} />
+                              Persetujuan Seller
+                            </Link>
+                            <Link
+                              href="/admin/categories"
+                              className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
+                              onClick={() => setProfileOpen(false)}
+                            >
+                              <Tags className="h-3.5 w-3.5" style={{ color: "var(--stamp-blue)" }} />
+                              Kelola Kategori
                             </Link>
                           </div>
                         </>

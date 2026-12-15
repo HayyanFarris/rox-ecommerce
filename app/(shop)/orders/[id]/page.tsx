@@ -3,17 +3,21 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
+import { syncOrderWithMidtrans } from "@/lib/payment-status";
 import { getOrderById } from "@/services/order.service";
 import { canUserReviewProduct, hasUserReviewedProduct } from "@/services/review.service";
 import { ReviewForm } from "@/components/review/ReviewForm";
 import { AccountNav } from "@/components/account/AccountNav";
 import { PayOrderButton } from "@/components/order/PayOrderButton";
 import { CancelOrderButton } from "@/components/order/CancelOrderButton";
+import { PendingOrderAutoSync } from "@/components/order/PendingOrderAutoSync";
+
+export const dynamic = "force-dynamic";
 
 const statusLabel: Record<string, string> = {
   PENDING: "Menunggu Pembayaran",
-  PAID: "Sudah Dibayar",
-  PROCESSING: "Diproses",
+  PAID: "Dikemas",
+  PROCESSING: "Dikemas",
   SHIPPED: "Dikirim",
   COMPLETED: "Selesai",
   CANCELLED: "Dibatalkan",
@@ -28,8 +32,17 @@ export default async function OrderDetailPage({
   if (!session?.user) redirect("/login");
 
   const { id } = await params;
-  const order = await getOrderById(id, session.user.id);
+  let order = await getOrderById(id, session.user.id);
   if (!order) notFound();
+
+  // Jika masih PENDING, cek langsung ke Midtrans dan ambil ulang data terbaru
+  if (order.status === "PENDING") {
+    const synced = await syncOrderWithMidtrans(order.id);
+    if (synced !== "PENDING") {
+      const updated = await getOrderById(id, session.user.id);
+      if (updated) order = updated;
+    }
+  }
 
   const reviewStatus = new Map<string, "can_review" | "reviewed" | "cannot_review">();
 
@@ -50,6 +63,7 @@ export default async function OrderDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <PendingOrderAutoSync hasPending={order.status === "PENDING"} />
       <AccountNav />
 
       <div className="section-title mb-6">

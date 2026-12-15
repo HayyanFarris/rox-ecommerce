@@ -6,9 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  // url tidak lagi diisi di sini pada Prisma 7.
-  // Connection string sekarang diatur di prisma.config.ts (lihat file itu).
+  provider = "mysql"
 }
 
 // ==================== ENUMS ====================
@@ -43,22 +41,22 @@ model User {
   email         String    @unique
   password      String? // nullable karena login via Google tidak punya password
   emailVerified DateTime?
-  avatar        String?
+  avatar        String?   @db.Text
   role          Role      @default(BUYER)
   authVersion   Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  addresses     Address[]
-  seller        Seller?
-  cart          Cart?
-  wishlist      Wishlist[]
-  orders        Order[]
-  reviews       Review[]
-  productViews  ProductView[]
-  notifications Notification[]
-  chatConversations ChatConversation[] @relation("ChatBuyer")
-  sentMessages      ChatMessage[]
+  addresses          Address[]
+  seller             Seller?
+  cart               Cart?
+  wishlist           Wishlist[]
+  orders             Order[]
+  reviews            Review[]
+  productViews       ProductView[]
+  notifications      Notification[]
+  chatConversations  ChatConversation[] @relation("ChatBuyer")
+  sentMessages       ChatMessage[]
   passwordResetToken PasswordResetToken?
 
   @@map("users")
@@ -71,7 +69,7 @@ model Address {
   label       String // contoh: "Rumah", "Kantor"
   recipient   String
   phone       String
-  fullAddress String
+  fullAddress String   @db.Text
   city        String
   postalCode  String
   isDefault   Boolean  @default(false)
@@ -89,20 +87,20 @@ model Seller {
   userId      String   @unique
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   storeName   String
-  storeLogo   String?
-  description String?
+  storeLogo   String?  @db.Text
+  description String?  @db.Text
   isApproved  Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   // Alamat asal pengiriman — dibutuhkan untuk hitung ongkir via Biteship.
   // postalCode WAJIB diisi sebelum seller bisa menjual (dicek di validasi),
   // karena tanpa ini API ongkir tidak bisa dipanggil.
-  storeAddress    String?
+  storeAddress    String? @db.Text
   storeCity       String?
   storePostalCode String?
 
-  products Product[]
-  orders   Order[]
+  products          Product[]
+  orders            Order[]
   chatConversations ChatConversation[]
 
   @@map("sellers")
@@ -130,7 +128,7 @@ model Product {
   name            String
   slug            String   @unique
   brand           String? // opsional, dipakai untuk rekomendasi & filter brand
-  description     String
+  description     String   @db.Text
   price           Int // simpan dalam rupiah (integer), hindari float untuk uang
   discountPercent Int      @default(0) // 0 = tidak ada diskon, 1-99 = persen potongan aktif
   weight          Int      @default(500) // berat dalam GRAM — dipakai untuk hitung ongkir
@@ -138,11 +136,11 @@ model Product {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  images       ProductImage[]
-  variants     ProductVariant[]
-  wishlistedBy Wishlist[]
-  reviews      Review[]
-  views        ProductView[]
+  images            ProductImage[]
+  variants          ProductVariant[]
+  wishlistedBy      Wishlist[]
+  reviews           Review[]
+  views             ProductView[]
   chatConversations ChatConversation[]
 
   @@map("products")
@@ -152,7 +150,7 @@ model ProductImage {
   id        String  @id @default(cuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String
+  url       String  @db.Text
   isPrimary Boolean @default(false)
 
   @@map("product_images")
@@ -282,7 +280,7 @@ model Review {
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   rating    Int // 1-5
-  comment   String?
+  comment   String?  @db.Text
   createdAt DateTime @default(now())
 
   @@unique([userId, productId]) // 1 user cuma bisa review 1x per produk
@@ -296,7 +294,7 @@ model Notification {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
-  body      String
+  body      String   @db.Text
   href      String? // tujuan saat notifikasi diklik, mis. /orders/abc
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -332,7 +330,7 @@ model ChatMessage {
   conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId       String
   sender         User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
-  body           String
+  body           String           @db.Text
   readAt         DateTime?
   createdAt      DateTime         @default(now())
 

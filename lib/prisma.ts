@@ -10,10 +10,18 @@
 // bisa kehabisan koneksi database dengan cepat).
 
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+const dbUrl = new URL(process.env.DATABASE_URL!);
+
+const adapter = new PrismaMariaDb({
+  host: dbUrl.hostname === "localhost" ? "127.0.0.1" : dbUrl.hostname,
+  port: Number(dbUrl.port) || 3306,
+  user: decodeURIComponent(dbUrl.username),
+  password: decodeURIComponent(dbUrl.password),
+  database: dbUrl.pathname.replace(/^\//, ""),
+  connectionLimit: 5,
+  allowPublicKeyRetrieval: true,
 });
 
 const globalForPrisma = globalThis as unknown as {
