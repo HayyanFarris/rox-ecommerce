@@ -5,16 +5,24 @@ import bcrypt from "bcryptjs";
 import { PrismaClient, Role } from "../generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-const dbUrl = new URL(process.env.DATABASE_URL!);
+const rawUrl = process.env.DATABASE_URL;
+if (!rawUrl) {
+  throw new Error("DATABASE_URL is not set");
+}
+
+const dbUrl = new URL(rawUrl);
+const isLocal =
+  dbUrl.hostname === "localhost" || dbUrl.hostname === "127.0.0.1";
 
 const adapter = new PrismaMariaDb({
-  host: dbUrl.hostname === "localhost" ? "127.0.0.1" : dbUrl.hostname,
+  host: isLocal ? "127.0.0.1" : dbUrl.hostname,
   port: Number(dbUrl.port) || 3306,
   user: decodeURIComponent(dbUrl.username),
   password: decodeURIComponent(dbUrl.password),
   database: dbUrl.pathname.replace(/^\//, ""),
   connectionLimit: 5,
   allowPublicKeyRetrieval: true,
+  ...(isLocal ? {} : { ssl: {} }),
 });
 
 const prisma = new PrismaClient({ adapter });
@@ -138,7 +146,6 @@ function pickImagesForItem(
   const dummyCats = DUMMY_SOURCE_MAP[categorySlug] ?? [];
   const combinedProducts = dummyCats.flatMap((cat) => pool.get(cat) ?? []);
 
-  // Kumpulkan semua URL gambar unik dari pool kategori tersebut agar 20 produk punya variasi thumbnail maksimal
   const allUrls = Array.from(
     new Set(
       combinedProducts.flatMap((p) => {
@@ -219,7 +226,6 @@ function buildVariants(categorySlug: string, color1: string, color2: string): Va
   }
 }
 
-// 12 Kategori × 20 Produk = 240 Produk
 const CATALOG_BY_CATEGORY: Record<string, CompactProduct[]> = {
   "pakaian-pria": [
     ["R.O.X. Heavyweight Boxy Tee 240gsm", "R.O.X. Studio", 189000, 15, 320, "Jet Black", "Broken White"],
@@ -499,7 +505,6 @@ const CATALOG_BY_CATEGORY: Record<string, CompactProduct[]> = {
 };
 
 async function main() {
-  // 1. Seed 12 Kategori
   const categories = [
     { name: "Pakaian Pria", slug: "pakaian-pria" },
     { name: "Pakaian Wanita", slug: "pakaian-wanita" },
@@ -526,7 +531,6 @@ async function main() {
   }
   console.log(`Seed kategori selesai (${categories.length} kategori)`);
 
-  // 2. Seed Akun (Admin, 3 Seller, Buyer + Alamat)
   const hashedPassword = await bcrypt.hash("password123", 10);
 
   await prisma.user.upsert({
@@ -541,7 +545,6 @@ async function main() {
     },
   });
 
-  // Seller 1 — Approved
   const seller1User = await prisma.user.upsert({
     where: { email: "seller@rox.com" },
     update: { role: Role.SELLER },
@@ -568,7 +571,6 @@ async function main() {
     },
   });
 
-  // Seller 2 — Approved
   const seller2User = await prisma.user.upsert({
     where: { email: "kala@rox.com" },
     update: { role: Role.SELLER },
@@ -595,7 +597,6 @@ async function main() {
     },
   });
 
-  // Seller 3 — Pending (untuk demo persetujuan di /admin/sellers)
   const pendingSellerUser = await prisma.user.upsert({
     where: { email: "seller2@rox.com" },
     update: { role: Role.SELLER },
@@ -622,7 +623,6 @@ async function main() {
     },
   });
 
-  // Buyer + Alamat Default
   const buyerUser = await prisma.user.upsert({
     where: { email: "buyer@rox.com" },
     update: { role: Role.BUYER },
@@ -654,11 +654,9 @@ async function main() {
   }
   console.log("Seed akun selesai (admin, 3 seller, buyer + alamat)");
 
-  // 3. Ambil pool foto asli dari DummyJSON secara paralel
   console.log("Mengambil foto produk dari DummyJSON...");
   const imagePool = await fetchDummyPools();
 
-  // 4. Seed 240 Produk (20 produk per kategori)
   let totalSeeded = 0;
 
   for (const [categorySlug, items] of Object.entries(CATALOG_BY_CATEGORY)) {
