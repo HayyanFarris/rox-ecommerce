@@ -32,9 +32,8 @@ export async function POST(request: Request) {
     // 3. Hash password — JANGAN PERNAH simpan password asli ke database
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 4. Buat user. Kalau daftar sebagai SELLER, sekaligus buat data Seller
-    //    dan Cart kosong, dibungkus dalam satu transaksi Prisma supaya
-    //    kalau salah satu gagal, semuanya dibatalkan (tidak ada data setengah jadi).
+    // 4. Buat user. Kalau daftar sebagai SELLER, sekaligus buat data Seller,
+    //    Cart kosong, dan notifikasi ke Admin untuk persetujuan toko.
     const user = await prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
         data: {
@@ -60,6 +59,22 @@ export async function POST(request: Request) {
             isApproved: false, // butuh approval admin sebelum bisa jualan
           },
         });
+
+        const admins = await tx.user.findMany({
+          where: { role: "ADMIN" },
+          select: { id: true },
+        });
+
+        for (const admin of admins) {
+          await tx.notification.create({
+            data: {
+              userId: admin.id,
+              title: "Pendaftaran Toko Baru",
+              body: `Toko "${storeName}" mendaftar dan menunggu persetujuan admin.`,
+              href: "/admin/sellers",
+            },
+          });
+        }
       }
 
       return newUser;

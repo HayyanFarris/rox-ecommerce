@@ -1,147 +1,114 @@
-// app/(seller)/dashboard/page.tsx
+// app/(seller)/dashboard/layout.tsx
 
-import { redirect } from "next/navigation";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Clock, RefreshCw, Store } from "lucide-react";
 import { auth } from "@/auth";
-import { getSellerStats } from "@/services/order.service";
-import { ArrowUpRight, ClipboardList, MessageCircle, Package, Plus, Store } from "lucide-react";
+import { prisma } from "@/lib/prisma";
 
-export default async function SellerDashboardPage() {
+export default async function SellerDashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const session = await auth();
   if (!session?.user || session.user.role !== "SELLER" || !session.user.sellerId) {
     redirect("/login");
   }
 
-  const stats = await getSellerStats(session.user.sellerId);
+  const seller = await prisma.seller.findUnique({
+    where: { id: session.user.sellerId },
+    select: {
+      storeName: true,
+      storeCity: true,
+      storePostalCode: true,
+      isApproved: true,
+      createdAt: true,
+    },
+  });
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <div className="section-title mb-6">
-        <div className="flex items-center gap-3">
-          <span>Dashboard Toko</span>
-          <span className="stamp">Penjual</span>
-        </div>
-        <Link href="/dashboard/products/new" className="see-all">
-          + Tambah Produk →
-        </Link>
-      </div>
+  if (!seller) {
+    redirect("/");
+  }
 
-      {/* KPI Manifest Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+  if (!seller.isApproved) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
         <div
-          className="rounded-md border p-5"
-          style={{ background: "var(--ink)", color: "var(--paper)", borderColor: "var(--ink)" }}
-        >
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">
-            01 / Total Pendapatan
-          </p>
-          <p className="font-mono mt-2 text-2xl font-bold tracking-tight">
-            Rp{stats.totalRevenue.toLocaleString("id-ID")}
-          </p>
-          <p className="mt-1.5 text-xs text-white/55">
-            Dari pesanan yang sudah dibayar
-          </p>
-        </div>
-
-        <div
-          className="rounded-md border p-5"
+          className="rounded-md border p-6 sm:p-8"
           style={{ background: "var(--paper)", borderColor: "var(--line)" }}
         >
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--gray)" }}>
-            02 / Total Pesanan
-          </p>
-          <p className="font-display mt-2 text-3xl font-black">{stats.totalOrders}</p>
-          <p className="mt-1.5 text-xs" style={{ color: "var(--gray)" }}>
-            Pesanan masuk keseluruhan
-          </p>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className="font-mono inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider"
+              style={{ background: "#ffebee", color: "var(--stamp-red)" }}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              Menunggu Persetujuan Admin
+            </span>
+            <span className="font-mono text-[11px]" style={{ color: "var(--gray)" }}>
+              Diajukan{" "}
+              {new Date(seller.createdAt).toLocaleDateString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })}
+            </span>
+          </div>
 
-        <div
-          className="rounded-md border p-5"
-          style={{ background: "var(--paper)", borderColor: "var(--line)" }}
-        >
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--gray)" }}>
-            03 / Produk Terlaris
+          <h1 className="font-display mt-4 text-2xl font-black tracking-tight">
+            Pendaftaran Toko Sedang Ditinjau
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--gray)" }}>
+            Akun penjual kamu sudah terdaftar, namun akses untuk menambah produk dan menerima
+            pesanan masih dikunci hingga administrator menyetujui toko ini.
           </p>
-          <p className="font-display mt-2 truncate text-xl font-extrabold">
-            {stats.bestSellingProductName ?? "Belum ada data"}
-          </p>
-          <p className="font-mono mt-1.5 text-xs" style={{ color: "var(--stamp-blue)" }}>
-            {stats.bestSellingProductName
-              ? `${stats.bestSellingQty} unit terjual`
-              : "Menunggu transaksi pertama"}
-          </p>
-        </div>
-      </div>
 
-      {/* Quick Workspace Grid */}
-      <div className="mt-8">
-        <p
-          className="font-mono mb-3 text-[10.5px] font-semibold uppercase tracking-[0.16em]"
-          style={{ color: "var(--gray)" }}
-        >
-          Aksi Cepat Toko
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              href: "/dashboard/orders",
-              label: "Kelola Pesanan",
-              desc: "Proses & kirim pesanan masuk",
-              icon: ClipboardList,
-            },
-            {
-              href: "/dashboard/products",
-              label: "Kelola Produk",
-              desc: "Atur stok, harga, dan diskon",
-              icon: Package,
-            },
-            {
-              href: "/dashboard/products/new",
-              label: "Tambah Produk",
-              desc: "Terbitkan item baru ke etalase",
-              icon: Plus,
-            },
-            {
-              href: "/dashboard/profile",
-              label: "Profil & Alamat Toko",
-              desc: "Atur lokasi gudang ongkir",
-              icon: Store,
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="group flex flex-col justify-between rounded-md border bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--ink)]"
-                style={{ borderColor: "var(--line)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <Icon className="h-5 w-5" style={{ color: "var(--stamp-blue)" }} />
-                  <ArrowUpRight className="h-4 w-4 opacity-40 transition-opacity group-hover:opacity-100" />
-                </div>
-                <div className="mt-4">
-                  <p className="font-display text-[15px] font-extrabold">{item.label}</p>
+          <div
+            className="mt-6 rounded-md border bg-white p-4"
+            style={{ borderColor: "var(--line)" }}
+          >
+            <div className="flex items-start gap-3">
+              <Store className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--stamp-blue)" }} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: "var(--gray)" }}>
+                  Data Toko Diajukan
+                </p>
+                <p className="font-display mt-0.5 text-base font-extrabold">
+                  {seller.storeName}
+                </p>
+                <p className="mt-1 text-xs" style={{ color: "var(--gray)" }}>
+                  Pemilik: {session.user.name} ({session.user.email})
+                </p>
+                {(seller.storeCity || seller.storePostalCode) && (
                   <p className="mt-0.5 text-xs" style={{ color: "var(--gray)" }}>
-                    {item.desc}
+                    Lokasi: {seller.storeCity ?? "-"} {seller.storePostalCode ?? ""}
                   </p>
-                </div>
-              </Link>
-            );
-          })}
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a
+              href="/dashboard"
+              className="btn btn-primary inline-flex items-center gap-2 text-xs"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Cek Status Persetujuan
+            </a>
+            <Link
+              href="/"
+              className="btn btn-outline inline-flex items-center gap-2 text-xs"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Kembali ke Beranda
+            </Link>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      <div className="mt-6">
-        <Link
-          href="/chat"
-          className="btn btn-outline inline-flex items-center gap-2 py-2.5 px-4 text-[12px]"
-        >
-          <MessageCircle className="h-4 w-4" />
-          Buka Pesan Pembeli
-        </Link>
-      </div>
-    </div>
-  );
+  return <>{children}</>;
 }

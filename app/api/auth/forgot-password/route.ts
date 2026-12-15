@@ -132,7 +132,7 @@ export async function POST(request: Request) {
     }
 
     const users = await prisma.user.findMany({
-      where: { email: { equals: email, mode: "insensitive" } },
+      where: { email },
       select: { id: true, email: true },
       take: 2,
     });

@@ -414,12 +414,10 @@ export default function CheckoutPage() {
                         )}
                         <div className="grid gap-2 sm:grid-cols-2">
                           {rates[group.sellerId].map((rate, i) => {
-                            const active =
-                              selectedCourier[group.sellerId]?.courier_service_name ===
-                              rate.courier_service_name;
+                            const active = selectedCourier[group.sellerId] === rate;
                             return (
                               <label
-                                key={i}
+                                key={`${rate.courier_name}-${rate.courier_service_name}-${rate.price}-${i}`}
                                 className="flex cursor-pointer items-center justify-between gap-2 rounded-[4px] border px-3 py-2.5 text-[13px] transition-colors"
                                 style={{
                                   background: active ? "var(--paper)" : "#fff",

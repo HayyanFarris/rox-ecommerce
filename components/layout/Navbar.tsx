@@ -88,7 +88,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/", label: "Beranda", desktopOnly: true, active: pathname === "/" },
     { href: "/products", label: "Katalog", desktopOnly: false, active: pathname.startsWith("/products") },
-    { href: "/products?promo=1", label: "Promo", desktopOnly: false, active: false },
+    { href: "/promo", label: "Promo", desktopOnly: false, active: pathname.startsWith("/promo") },
   ];
 
   return (
