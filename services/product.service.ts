@@ -208,18 +208,58 @@ type CatalogFilters = {
 
 const PAGE_SIZE = 12;
 
+// Kamus sinonim ID -> EN / kategori (hanya pakai kata spesifik agar tidak
+// salah cocok saat query LIKE '%term%' di MySQL/TiDB).
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  baju: ["pakaian", "shirt", "t-shirt", "polo", "hoodie", "sweater", "jacket", "blouse", "kemeja", "kaos"],
+  pakaian: ["clothing", "apparel", "shirt", "t-shirt", "jacket", "pants", "jeans", "hoodie", "sweater"],
+  kaos: ["t-shirt", "shirt", "jersey"],
+  kaus: ["t-shirt", "shirt", "jersey"],
+  kemeja: ["shirt", "flannel", "oxford", "polo"],
+  jaket: ["jacket", "hoodie", "parka", "bomber", "cardigan", "outerwear", "windbreaker"],
+  celana: ["pants", "jeans", "trousers", "shorts", "chino", "jogger", "denim"],
+  sepatu: ["shoes", "shoe", "sneakers", "sneaker", "boots", "loafers", "sandals"],
+  tas: ["backpack", "tote", "sling", "handbag", "pouch", "duffel", "ransel"],
+  topi: ["beanie", "snapback", "bucket hat", "baseball cap", "fedora"],
+  aksesoris: ["accessories", "accessory", "watch", "belt", "sunglasses", "wallet"],
+  jam: ["watch", "smartwatch"],
+  dompet: ["wallet", "cardholder"],
+  hitam: ["black"],
+  putih: ["white"],
+  biru: ["blue", "navy"],
+  hijau: ["green", "olive"],
+  abu: ["gray", "grey"],
+  coklat: ["brown", "khaki", "beige"],
+  cokelat: ["brown", "khaki", "beige"],
+  kuning: ["yellow"],
+};
+
+function expandSearchTerm(word: string): string[] {
+  return Array.from(new Set([word, ...(SEARCH_SYNONYMS[word] ?? [])]));
+}
+
 export async function getPublicProducts(filters: CatalogFilters) {
   const { search, categorySlug, sort = "newest", onlyDiscount, page = 1 } = filters;
-  const trimmedSearch = search?.trim();
+  const searchWords = search
+    ? search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    : [];
 
-  // Bangun kondisi WHERE secara dinamis — cuma tambahkan filter yang
-  // benar-benar diisi user, biar query tetap fleksibel.
-  // Catatan: MySQL/TiDB tidak mendukung `mode: "insensitive"` dan
-  // pencarian `contains` sudah otomatis case-insensitive.
+  // Pencarian difokuskan ke name, brand, category.name, dan seller.storeName
+  // (tanpa `mode` agar kompatibel dengan MySQL/TiDB).
   const where = {
     isActive: true,
-    ...(trimmedSearch && {
-      name: { contains: trimmedSearch },
+    ...(searchWords.length > 0 && {
+      AND: searchWords.map((word) => {
+        const terms = expandSearchTerm(word);
+        return {
+          OR: terms.flatMap((term) => [
+            { name: { contains: term } },
+            { brand: { contains: term } },
+            { category: { name: { contains: term } } },
+            { seller: { storeName: { contains: term } } },
+          ]),
+        };
+      }),
     }),
     ...(categorySlug && {
       category: { slug: categorySlug },
@@ -256,6 +296,39 @@ export async function getPublicProducts(filters: CatalogFilters) {
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     currentPage: page,
   };
+}
+
+// Cari profil toko yang sudah disetujui admin berdasarkan nama toko atau kota.
+export async function searchPublicStores(search?: string, limit = 4) {
+  const searchWords = search
+    ? search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    : [];
+
+  if (searchWords.length === 0) {
+    return [];
+  }
+
+  return prisma.seller.findMany({
+    where: {
+      isApproved: true,
+      AND: searchWords.map((word) => ({
+        OR: [
+          { storeName: { contains: word } },
+          { storeCity: { contains: word } },
+        ],
+      })),
+    },
+    select: {
+      id: true,
+      storeName: true,
+      storeLogo: true,
+      description: true,
+      storeCity: true,
+      _count: { select: { products: true } },
+    },
+    take: limit,
+    orderBy: { createdAt: "desc" },
+  });
 }
 
 // Dipakai khusus untuk section "Promo" di homepage — 10 produk dengan

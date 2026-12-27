@@ -1,11 +1,11 @@
 // app/(shop)/products/page.tsx
 
-import { getPublicProducts } from "@/services/product.service";
+import { getPublicProducts, searchPublicStores } from "@/services/product.service";
 import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductFilters } from "@/components/product/ProductFilters";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ArrowUpRight, MapPin, Store, X } from "lucide-react";
 
 type SearchParams = {
   search?: string;
@@ -30,15 +30,17 @@ export default async function ProductsPage({
   const params = await searchParams;
   const isPromoMode = params.promo === "1";
   const currentSort = isPromoMode ? "discount" : params.sort ?? "newest";
+  const requestedPage = params.page ? Number(params.page) : 1;
 
-  const [{ products, total, totalPages, currentPage }, categories] = await Promise.all([
+  const [{ products, total, totalPages, currentPage }, stores, categories] = await Promise.all([
     getPublicProducts({
       search: params.search,
       categorySlug: params.category,
       sort: currentSort,
       onlyDiscount: isPromoMode,
-      page: params.page ? Number(params.page) : 1,
+      page: requestedPage,
     }),
+    requestedPage === 1 ? searchPublicStores(params.search) : Promise.resolve([]),
     prisma.category.findMany({
       orderBy: { name: "asc" },
     }),
@@ -64,7 +66,9 @@ export default async function ProductsPage({
     return { pathname: "/products", query: next };
   }
 
-  const hasAnyFilter = Boolean(params.search || params.category || (params.sort && params.sort !== "newest") || isPromoMode);
+  const hasAnyFilter = Boolean(
+    params.search || params.category || (params.sort && params.sort !== "newest") || isPromoMode
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
@@ -73,6 +77,7 @@ export default async function ProductsPage({
           <span>{isPromoMode ? "Sedang Diskon" : "Katalog Produk"}</span>
           <span className="font-mono text-[11px] font-normal" style={{ color: "var(--gray)" }}>
             {total} item
+            {stores.length > 0 && ` • ${stores.length} toko`}
           </span>
         </div>
         {isPromoMode && (
@@ -250,6 +255,86 @@ export default async function ProductsPage({
             </div>
           )}
 
+          {/* Hasil Pencarian Toko (muncul saat kata kunci cocok dengan nama/kota toko) */}
+          {stores.length > 0 && (
+            <section className="mb-7">
+              <div className="mb-3 flex items-center justify-between">
+                <span
+                  className="font-mono inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: "var(--gray)" }}
+                >
+                  <Store className="h-3.5 w-3.5" style={{ color: "var(--stamp-blue)" }} />
+                  Toko yang Cocok ({stores.length})
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {stores.map((store) => (
+                  <Link
+                    key={store.id}
+                    href={`/store/${store.id}`}
+                    className="group flex items-center gap-3.5 rounded-sm border bg-white p-3.5 transition-colors hover:bg-black/[0.015]"
+                    style={{ borderColor: "var(--line)" }}
+                  >
+                    {store.storeLogo ? (
+                      <img
+                        src={store.storeLogo}
+                        alt={store.storeName}
+                        className="h-12 w-12 shrink-0 rounded-full border object-cover"
+                        style={{ borderColor: "var(--line)" }}
+                      />
+                    ) : (
+                      <div
+                        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-sm font-extrabold"
+                        style={{
+                          background: "var(--paper)",
+                          borderColor: "var(--line)",
+                          color: "var(--stamp-blue)",
+                        }}
+                      >
+                        {store.storeName.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display truncate text-[15px] font-extrabold group-hover:underline">
+                        {store.storeName}
+                      </p>
+                      {store.description && (
+                        <p className="mt-0.5 truncate text-[12px]" style={{ color: "var(--gray)" }}>
+                          {store.description}
+                        </p>
+                      )}
+                      <div
+                        className="font-mono mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px]"
+                        style={{ color: "var(--gray)" }}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {store.storeCity || "Indonesia"}
+                        </span>
+                        <span>•</span>
+                        <span>{store._count.products} produk</span>
+                      </div>
+                    </div>
+
+                    <span
+                      className="font-mono inline-flex shrink-0 items-center gap-1 rounded-[3px] border px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider transition-colors"
+                      style={{
+                        borderColor: "var(--line)",
+                        background: "var(--paper)",
+                        color: "var(--stamp-blue)",
+                      }}
+                    >
+                      Profil
+                      <ArrowUpRight className="h-3 w-3" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {products.length === 0 ? (
             <div
               className="flex flex-col items-center gap-3 rounded-sm py-16 text-center"
@@ -257,7 +342,9 @@ export default async function ProductsPage({
             >
               <span className="stamp">Kosong</span>
               <p className="text-[13.5px]" style={{ color: "var(--gray)" }}>
-                Tidak ada produk yang cocok dengan filter saat ini.
+                {stores.length > 0
+                  ? "Toko ditemukan di atas, namun belum ada produk yang cocok dengan filter saat ini."
+                  : "Tidak ada produk yang cocok dengan filter saat ini."}
               </p>
               {hasAnyFilter && (
                 <Link href="/products" className="btn btn-outline mt-1">
