@@ -210,13 +210,16 @@ const PAGE_SIZE = 12;
 
 export async function getPublicProducts(filters: CatalogFilters) {
   const { search, categorySlug, sort = "newest", onlyDiscount, page = 1 } = filters;
+  const trimmedSearch = search?.trim();
 
   // Bangun kondisi WHERE secara dinamis — cuma tambahkan filter yang
   // benar-benar diisi user, biar query tetap fleksibel.
+  // Catatan: MySQL/TiDB tidak mendukung `mode: "insensitive"` dan
+  // pencarian `contains` sudah otomatis case-insensitive.
   const where = {
     isActive: true,
-    ...(search && {
-      name: { contains: search, mode: "insensitive" as const },
+    ...(trimmedSearch && {
+      name: { contains: trimmedSearch },
     }),
     ...(categorySlug && {
       category: { slug: categorySlug },
