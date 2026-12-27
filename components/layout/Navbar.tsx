@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 
 export function Navbar() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const isUnauthenticated = status === "unauthenticated";
   const pathname = usePathname();
   const router = useRouter();
   const showNavbarSearch = pathname !== "/products";
@@ -91,6 +92,13 @@ export function Navbar() {
     { href: "/promo", label: "Promo", desktopOnly: false, active: pathname.startsWith("/promo") },
   ];
 
+  const bottomNavItems = [
+    { href: "/", label: "Beranda", icon: Home, requiresAuth: false },
+    { href: "/wishlist", label: "Wishlist", icon: Heart, requiresAuth: true },
+    { href: "/notifications", label: "Notifikasi", icon: Bell, badge: unread, requiresAuth: true },
+    { href: "/profile", label: "Profil", icon: UserRound, requiresAuth: true },
+  ];
+
   return (
     <>
       <header
@@ -133,6 +141,7 @@ export function Navbar() {
               {session?.user?.role === "SELLER" && (
                 <Link
                   href="/dashboard"
+                  prefetch={false}
                   className="relative hidden py-1 text-[13px] font-medium transition-opacity hover:opacity-75 lg:inline-flex"
                   style={{
                     color: pathname.startsWith("/dashboard") ? "var(--ink)" : "var(--gray)",
@@ -150,6 +159,7 @@ export function Navbar() {
               {session?.user?.role === "ADMIN" && (
                 <Link
                   href="/admin"
+                  prefetch={false}
                   className="relative hidden py-1 text-[13px] font-medium transition-opacity hover:opacity-75 lg:inline-flex"
                   style={{
                     color: pathname.startsWith("/admin") ? "var(--ink)" : "var(--gray)",
@@ -212,6 +222,7 @@ export function Navbar() {
               <>
                 <Link
                   href="/wishlist"
+                  prefetch={false}
                   className="icon-btn hidden md:flex"
                   aria-label="Wishlist"
                   title="Wishlist"
@@ -224,6 +235,7 @@ export function Navbar() {
 
                 <Link
                   href="/chat"
+                  prefetch={false}
                   className="icon-btn"
                   aria-label="Pesan"
                   title="Pesan"
@@ -237,6 +249,7 @@ export function Navbar() {
 
                 <Link
                   href="/notifications"
+                  prefetch={false}
                   className="icon-btn hidden md:flex"
                   aria-label="Notifikasi"
                   title="Notifikasi"
@@ -250,6 +263,7 @@ export function Navbar() {
 
                 <Link
                   href="/cart"
+                  prefetch={false}
                   className="icon-btn"
                   aria-label="Keranjang"
                   title="Keranjang"
@@ -310,6 +324,7 @@ export function Navbar() {
                       <div className="py-1">
                         <Link
                           href="/profile"
+                          prefetch={false}
                           className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                           onClick={() => setProfileOpen(false)}
                         >
@@ -318,6 +333,7 @@ export function Navbar() {
                         </Link>
                         <Link
                           href="/orders"
+                          prefetch={false}
                           className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                           onClick={() => setProfileOpen(false)}
                         >
@@ -326,6 +342,7 @@ export function Navbar() {
                         </Link>
                         <Link
                           href="/wishlist"
+                          prefetch={false}
                           className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                           onClick={() => setProfileOpen(false)}
                         >
@@ -334,6 +351,7 @@ export function Navbar() {
                         </Link>
                         <Link
                           href="/chat"
+                          prefetch={false}
                           className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                           onClick={() => setProfileOpen(false)}
                         >
@@ -354,6 +372,7 @@ export function Navbar() {
                             </p>
                             <Link
                               href="/dashboard"
+                              prefetch={false}
                               className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                               onClick={() => setProfileOpen(false)}
                             >
@@ -362,6 +381,7 @@ export function Navbar() {
                             </Link>
                             <Link
                               href="/dashboard/profile"
+                              prefetch={false}
                               className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                               onClick={() => setProfileOpen(false)}
                             >
@@ -384,6 +404,7 @@ export function Navbar() {
                             </p>
                             <Link
                               href="/admin"
+                              prefetch={false}
                               className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                               onClick={() => setProfileOpen(false)}
                             >
@@ -392,6 +413,7 @@ export function Navbar() {
                             </Link>
                             <Link
                               href="/admin/sellers"
+                              prefetch={false}
                               className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                               onClick={() => setProfileOpen(false)}
                             >
@@ -400,6 +422,7 @@ export function Navbar() {
                             </Link>
                             <Link
                               href="/admin/categories"
+                              prefetch={false}
                               className="flex items-center gap-2.5 px-4 py-2 text-[13px] hover:bg-black/5"
                               onClick={() => setProfileOpen(false)}
                             >
@@ -426,7 +449,8 @@ export function Navbar() {
             ) : (
               <>
                 <Link
-                  href="/cart"
+                  href={isUnauthenticated ? "/login?callbackUrl=%2Fcart" : "/cart"}
+                  prefetch={false}
                   className="icon-btn"
                   aria-label="Keranjang"
                   title="Keranjang"
@@ -454,18 +478,19 @@ export function Navbar() {
         style={{ background: "rgba(253,252,250,.97)", borderColor: "var(--line)", backdropFilter: "blur(16px)" }}
         aria-label="Navigasi utama"
       >
-        {[
-          { href: "/", label: "Beranda", icon: Home },
-          { href: "/wishlist", label: "Wishlist", icon: Heart },
-          { href: "/notifications", label: "Notifikasi", icon: Bell, badge: unread },
-          { href: "/profile", label: "Profil", icon: UserRound },
-        ].map((item) => {
+        {bottomNavItems.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const Icon = item.icon;
+          const targetHref =
+            item.requiresAuth && isUnauthenticated
+              ? `/login?callbackUrl=${encodeURIComponent(item.href)}`
+              : item.href;
+
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={targetHref}
+              prefetch={item.requiresAuth ? false : undefined}
               className="relative flex flex-col items-center justify-center gap-1 text-[9.5px]"
               style={{ color: active ? "var(--ink)" : "var(--gray)" }}
             >

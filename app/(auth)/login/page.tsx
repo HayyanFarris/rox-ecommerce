@@ -3,11 +3,34 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+function getSafeCallbackUrl(): string {
+  const raw = new URLSearchParams(window.location.search).get("callbackUrl");
+  if (!raw) return "/";
+
+  let target = "/";
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    target = raw;
+  } else {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.origin === window.location.origin) {
+        target = `${parsed.pathname}${parsed.search}${parsed.hash}` || "/";
+      }
+    } catch {
+      return "/";
+    }
+  }
+
+  if (target.startsWith("/login") || target.startsWith("/register")) {
+    return "/";
+  }
+
+  return target;
+}
+
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,15 +47,15 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (result?.error) {
+      setLoading(false);
       setError("Email atau password salah");
       return;
     }
 
-    router.push("/");
-    router.refresh();
+    // Hard navigation agar SessionProvider, Navbar, dan Router Cache
+    // langsung membaca cookie sesi terbaru tanpa perlu refresh manual di mobile.
+    window.location.assign(getSafeCallbackUrl());
   }
 
   return (
