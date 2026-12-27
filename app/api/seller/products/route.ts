@@ -9,11 +9,15 @@ import {
   getSellerProducts,
 } from "@/services/product.service";
 
-async function requireApprovedSeller() {
+async function requireApprovedSeller(): Promise<
+  | { ok: true; seller: { id: string; isApproved: boolean } }
+  | { ok: false; response: NextResponse }
+> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "SELLER") {
     return {
-      error: NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 }),
+      ok: false,
+      response: NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 }),
     };
   }
 
@@ -24,7 +28,8 @@ async function requireApprovedSeller() {
 
   if (!seller || !seller.isApproved) {
     return {
-      error: NextResponse.json(
+      ok: false,
+      response: NextResponse.json(
         {
           error:
             "Toko kamu masih menunggu persetujuan admin sebelum dapat mengakses fitur penjual.",
@@ -34,20 +39,20 @@ async function requireApprovedSeller() {
     };
   }
 
-  return { seller };
+  return { ok: true, seller };
 }
 
 export async function GET() {
-  const { seller, error } = await requireApprovedSeller();
-  if (error || !seller) return error;
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
-  const products = await getSellerProducts(seller.id);
+  const products = await getSellerProducts(authResult.seller.id);
   return NextResponse.json(products);
 }
 
 export async function POST(request: Request) {
-  const { seller, error } = await requireApprovedSeller();
-  if (error || !seller) return error;
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
   const body = await request.json();
   const parsed = productSchema.safeParse(body);
@@ -59,6 +64,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const product = await createProduct(seller.id, parsed.data);
+  const product = await createProduct(authResult.seller.id, parsed.data);
   return NextResponse.json(product, { status: 201 });
 }

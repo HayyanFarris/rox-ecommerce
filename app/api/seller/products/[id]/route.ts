@@ -1,7 +1,7 @@
 // app/api/seller/products/[id]/route.ts
 
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireApprovedSeller } from "@/lib/seller-auth";
 import { productSchema } from "@/lib/validations/product";
 import {
   updateProduct,
@@ -10,25 +10,15 @@ import {
   ProductVariantOrderError,
 } from "@/services/product.service";
 
-async function requireSeller() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER") {
-    return null;
-  }
-  return session.user;
-}
-
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await requireSeller();
-  if (!user || !user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
   const { id } = await params;
-  const product = await getSellerProductById(id, user.sellerId);
+  const product = await getSellerProductById(id, authResult.seller.id);
 
   if (!product) {
     return NextResponse.json({ error: "Produk tidak ditemukan" }, { status: 404 });
@@ -41,12 +31,10 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await requireSeller();
-  if (!user || !user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
-  const { id } = await params; // di Next.js versi baru, params adalah Promise
+  const { id } = await params;
 
   const body = await request.json();
   const parsed = productSchema.safeParse(body);
@@ -59,7 +47,7 @@ export async function PATCH(
   }
 
   try {
-    const product = await updateProduct(id, user.sellerId, parsed.data);
+    const product = await updateProduct(id, authResult.seller.id, parsed.data);
     return NextResponse.json(product);
   } catch (error) {
     return NextResponse.json(
@@ -73,15 +61,13 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await requireSeller();
-  if (!user || !user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
   const { id } = await params;
 
   try {
-    const result = await deleteProduct(id, user.sellerId);
+    const result = await deleteProduct(id, authResult.seller.id);
     return NextResponse.json({
       message: result.archived
         ? "Produk dihapus dari katalog; riwayat pesanan tetap disimpan."

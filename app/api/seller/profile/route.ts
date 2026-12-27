@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/auth";
+import { requireApprovedSeller } from "@/lib/seller-auth";
 import { updateSellerProfile, getSellerProfile } from "@/services/product.service";
 
 const storeProfileSchema = z.object({
@@ -14,20 +14,16 @@ const storeProfileSchema = z.object({
 });
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER" || !session.user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
-  const seller = await getSellerProfile(session.user.sellerId);
+  const seller = await getSellerProfile(authResult.seller.id);
   return NextResponse.json(seller);
 }
 
 export async function PATCH(request: Request) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER" || !session.user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
   const body = await request.json();
   const parsed = storeProfileSchema.safeParse(body);
@@ -39,6 +35,6 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const seller = await updateSellerProfile(session.user.sellerId, parsed.data);
+  const seller = await updateSellerProfile(authResult.seller.id, parsed.data);
   return NextResponse.json(seller);
 }

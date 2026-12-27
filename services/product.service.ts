@@ -244,10 +244,10 @@ export async function getPublicProducts(filters: CatalogFilters) {
     ? search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     : [];
 
-  // Pencarian difokuskan ke name, brand, category.name, dan seller.storeName
-  // (tanpa `mode` agar kompatibel dengan MySQL/TiDB).
+  // Hanya tampilkan produk dari toko yang sudah disetujui admin (isApproved: true).
   const where = {
     isActive: true,
+    seller: { isApproved: true },
     ...(searchWords.length > 0 && {
       AND: searchWords.map((word) => {
         const terms = expandSearchTerm(word);
@@ -332,10 +332,14 @@ export async function searchPublicStores(search?: string, limit = 4) {
 }
 
 // Dipakai khusus untuk section "Promo" di homepage — 10 produk dengan
-// diskon terbesar, tanpa perlu pagination.
+// diskon terbesar dari toko yang sudah disetujui admin.
 export async function getPromoProducts(limit = 10) {
   return prisma.product.findMany({
-    where: { isActive: true, discountPercent: { gt: 0 } },
+    where: {
+      isActive: true,
+      discountPercent: { gt: 0 },
+      seller: { isApproved: true },
+    },
     orderBy: { discountPercent: "desc" },
     take: limit,
     include: {
@@ -346,8 +350,12 @@ export async function getPromoProducts(limit = 10) {
 }
 
 export async function getProductBySlug(slug: string) {
-  return prisma.product.findUnique({
-    where: { slug, isActive: true },
+  return prisma.product.findFirst({
+    where: {
+      slug,
+      isActive: true,
+      seller: { isApproved: true },
+    },
     include: {
       images: true,
       variants: true,
@@ -363,7 +371,6 @@ export async function getProductBySlug(slug: string) {
 }
 
 // "Rekomendasi" versi sederhana: produk lain di kategori yang sama.
-// Nanti di Tahap 8 kita perkaya dengan riwayat lihat/beli user.
 export async function getRelatedProducts(
   categoryId: string,
   excludeProductId: string
@@ -372,6 +379,7 @@ export async function getRelatedProducts(
     where: {
       categoryId,
       isActive: true,
+      seller: { isApproved: true },
       id: { not: excludeProductId },
     },
     include: {
@@ -381,8 +389,7 @@ export async function getRelatedProducts(
   });
 }
 
-// Produk lain dari toko yang sama — dipakai di section "Produk lain dari
-// toko ini" pada halaman detail produk, dan di halaman profil toko.
+// Produk lain dari toko yang sama — hanya jika tokonya disetujui.
 export async function getStoreProducts(
   sellerId: string,
   excludeProductId?: string
@@ -391,6 +398,7 @@ export async function getStoreProducts(
     where: {
       sellerId,
       isActive: true,
+      seller: { isApproved: true },
       ...(excludeProductId && { id: { not: excludeProductId } }),
     },
     include: {
@@ -402,8 +410,11 @@ export async function getStoreProducts(
 }
 
 export async function getSellerProfile(sellerId: string) {
-  return prisma.seller.findUnique({
-    where: { id: sellerId },
+  return prisma.seller.findFirst({
+    where: {
+      id: sellerId,
+      isApproved: true,
+    },
     select: {
       id: true,
       storeName: true,

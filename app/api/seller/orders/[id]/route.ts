@@ -1,17 +1,15 @@
 // app/api/seller/orders/[id]/route.ts
 
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireApprovedSeller } from "@/lib/seller-auth";
 import { updateOrderStatus } from "@/services/order.service";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER" || !session.user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
   const { id } = await params;
   const { status } = await request.json();
@@ -21,7 +19,7 @@ export async function PATCH(
   }
 
   try {
-    const order = await updateOrderStatus(id, session.user.sellerId, status);
+    const order = await updateOrderStatus(id, authResult.seller.id, status);
     return NextResponse.json(order);
   } catch (error) {
     return NextResponse.json(

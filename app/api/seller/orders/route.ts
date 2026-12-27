@@ -1,15 +1,13 @@
 // app/api/seller/orders/route.ts
 
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireApprovedSeller } from "@/lib/seller-auth";
 import { getSellerOrders } from "@/services/order.service";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SELLER" || !session.user.sellerId) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const authResult = await requireApprovedSeller();
+  if (!authResult.ok) return authResult.response;
 
-  const orders = await getSellerOrders(session.user.sellerId);
+  const orders = await getSellerOrders(authResult.seller.id);
   return NextResponse.json(orders);
 }
